@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HojaData } from "@/lib/hoja-2024";
-import { jpegDe, vistaDeHoja } from "@/lib/faro-ficha";
+import { estadoPublico, jpegDe, vistaDeHoja } from "@/lib/faro-ficha";
 
 const check = (modifier: number, proficient = false) => ({ modifier, proficient, expert: false });
 const ability = (score: number, modifier: number, save = modifier, proficient = false) => ({ score, modifier, save: check(save, proficient) });
@@ -87,5 +87,16 @@ describe("the pictures the plate draws", () => {
     expect(await jpegDe("https://example.com/x.png", { w: 820, h: 1000 })).toBeNull();
     expect(await jpegDe("http://api.bertinilabs.xyz/images/x", { w: 820, h: 1000 })).toBeNull();
     expect(await jpegDe("", { w: 820, h: 1000 })).toBeNull();
+  });
+});
+
+describe("estadoPublico", () => {
+  it("drops inline pictures and keeps the rest", () => {
+    const out = estadoPublico({ characterName: "Aldric", coverImage: "data:image/png;base64,AAAA", bannerImage: "https://api.example/images/x", hoja: { hp: 3 } } as never);
+    expect(out).toEqual({ characterName: "Aldric", bannerImage: "https://api.example/images/x", hoja: { hp: 3 } });
+  });
+
+  it("gives up on a character too big to store", () => {
+    expect(estadoPublico({ notes: "x".repeat(250_000) } as never)).toBeNull();
   });
 });

@@ -50,6 +50,8 @@ export type FichaFaro = {
   retratoDatos: string | null;
   fondoDatos: string | null;
   vista: Vista;
+  /** The whole character, for the hall's sheet and reminders. Null when it does not fit. */
+  estado: Record<string, unknown> | null;
 };
 
 const ORDEN = ["str", "dex", "con", "int", "wis", "cha"] as const;
@@ -138,6 +140,16 @@ export function vistaDeHoja(data: HojaData): Vista {
 }
 
 const MAX_CHARS = 450_000;
+const MAX_ESTADO = 200_000;
+
+/**
+ * The character as the hall keeps it: inline pictures dropped (they are the heavy part, and the hall has the
+ * portrait). Null when it is still too big to store.
+ */
+export function estadoPublico(state: SealedCharacter["state"]): Record<string, unknown> | null {
+  const text = JSON.stringify(state, (_key, value) => (typeof value === "string" && value.startsWith("data:") ? undefined : value));
+  return text && text.length <= MAX_ESTADO ? (JSON.parse(text) as Record<string, unknown>) : null;
+}
 
 /**
  * A picture reduced to what the plate can use: a JPEG no larger than the box, as a data URL.
@@ -188,6 +200,7 @@ export async function fichaDe(entry: SealedCharacter, rules: HojaRules): Promise
     retratoDatos: entry.state.coverImage ? await jpegDe(entry.state.coverImage, { w: 820, h: 1000 }) : null,
     fondoDatos: isStoredImage(entry.state.bannerImage) ? await jpegDe(entry.state.bannerImage, { w: 1860, h: 1000 }) : null,
     vista,
+    estado: estadoPublico(entry.state),
   };
 }
 
@@ -197,8 +210,11 @@ const tick = () => new Promise<void>((done) => setTimeout(done, 0));
  * The plates the account does not have yet: those whose version differs from the stored one.
  * One at a time, giving the page a turn between each, so opening the shelf does not freeze it.
  */
-/** The sealed date plus the plate format: bumping the suffix makes every plate be computed again (2 = with its own images). */
-const versionDe = (entry: SealedCharacter): string => `${entry.sealedAt}|2`;
+/**
+ * The sealed date plus the plate format: bumping the suffix makes every plate be computed again
+ * (2 = with its own images, 3 = with the character for the hall).
+ */
+const versionDe = (entry: SealedCharacter): string => `${entry.sealedAt}|3`;
 
 export async function fichasNuevas(
   characters: SealedCharacter[],

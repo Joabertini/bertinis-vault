@@ -345,7 +345,7 @@ function MenuChoice({
  * and a player who wants the other one wants it *now*, not after closing and
  * reopening the book.
  */
-function TomeWindow({
+export function TomeWindow({
   character,
   accent,
   hitDie,
@@ -354,6 +354,8 @@ function TomeWindow({
   onSwitch,
   onClose,
   onReforge,
+  soloLectura = false,
+  onPatch,
 }: {
   character: SealedCharacter;
   accent: string;
@@ -364,9 +366,13 @@ function TomeWindow({
   onClose: () => void;
   /** The sheet's edit switch opens the Forge on this character. */
   onReforge: () => void;
+  /** Faro's hall: no editing, and what is played goes to `onPatch` instead of the shelf. */
+  soloLectura?: boolean;
+  onPatch?: (patch: Partial<SealedCharacter["state"]>) => void;
 }) {
   const { state } = character;
   const updateCharacter = useVault((store) => store.updateCharacter);
+  const patch = onPatch ?? ((next: Partial<SealedCharacter["state"]>) => updateCharacter(character.id, next));
 
   const rulesVersion = rulesVersionOf(state);
   const resolved = useMemo(() => resolveDraft(state), [state]);
@@ -431,7 +437,7 @@ function TomeWindow({
           // The sheet is Foundry's own, for both editions: it is the same sheet there
           // (owner's decision, 2026-11-17 and 2026-11-18). Its rolls land in the roll tray.
           <>
-            <Hoja2024 characterId={character.id} onPatch={(patch) => updateCharacter(character.id, patch)} state={state} build={snapshot} rulesVersion={rulesVersion} onClose={onClose} onVision={() => onSwitch("vision")} onEdit={onReforge} />
+            <Hoja2024 characterId={character.id} onPatch={patch} soloLectura={soloLectura} state={state} build={snapshot} rulesVersion={rulesVersion} onClose={onClose} onVision={() => onSwitch("vision")} onEdit={onReforge} />
             <RollTray accent={accent} />
           </>
         ) : (
@@ -444,7 +450,7 @@ function TomeWindow({
         <>
           {snapshot ? (
             <>
-              <Turno state={state} build={snapshot} rulesVersion={rulesVersion} onPatch={(patch) => updateCharacter(character.id, patch)} />
+              <Turno state={state} build={snapshot} rulesVersion={rulesVersion} onPatch={patch} />
               <RollTray accent={accent} />
             </>
           ) : (

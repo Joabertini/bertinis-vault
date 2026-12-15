@@ -3,10 +3,10 @@ import { useLocation } from "react-router-dom";
 
 import { FARO_APP, framed } from "@/lib/faro";
 
-/** Inside Faro's profile only `/personajes` lives in the frame; any other page takes the whole tab. */
+/** Inside Faro only `/personajes` (the profile) and `/salon` (the hall) live in the frame; any other page takes the whole tab. */
 export default function FaroGate({ children }: { children: React.ReactNode }) {
   const { pathname, search } = useLocation();
-  const leaves = Boolean(FARO_APP) && framed() && pathname !== "/personajes";
+  const leaves = Boolean(FARO_APP) && framed() && pathname !== "/personajes" && pathname !== "/salon";
 
   useEffect(() => {
     if (leaves) window.top!.location.href = window.location.origin + pathname + search;
