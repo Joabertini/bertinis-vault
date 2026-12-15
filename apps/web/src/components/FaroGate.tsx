@@ -18,7 +18,7 @@ export default function FaroGate({ children }: { children: React.ReactNode }) {
 /** Where the Codex used to be. */
 export function ToProfile() {
   useEffect(() => {
-    window.location.replace(`${FARO_APP}/perfil/#personajes`);
+    window.location.replace(`${FARO_APP}/personajes`);
   }, []);
   return null;
 }
