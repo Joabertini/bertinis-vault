@@ -60,6 +60,10 @@ function legacyEstado(characterId: string): HojaEstado {
  * It plays and edits like Foundry's: what the player changes on it goes into the character
  * (`onPatch`), which is saved and synced like any other edit.
  */
+/** The hall's sheet: the edit switch and "Editar en la Forja" are gone. */
+const SOLO_LECTURA = '<style>.window-header .mode-slider, [data-menu="editar"] { display: none !important; }</style>';
+export const conLectura = (page: string, solo: boolean) => (solo ? page.replace("</head>", `${SOLO_LECTURA}</head>`) : page);
+
 export default function Hoja2024({
   characterId,
   state,
@@ -69,6 +73,7 @@ export default function Hoja2024({
   onClose,
   onVision,
   onEdit,
+  soloLectura = false,
 }: {
   /** Whose sheet this is. */
   characterId: string;
@@ -83,6 +88,8 @@ export default function Hoja2024({
   onVision: () => void;
   /** "Editar en la Forja", from the sheet's ⋮ menu. */
   onEdit: () => void;
+  /** Someone else's character: it can be played, not edited. */
+  soloLectura?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<string | null>(null);
@@ -121,12 +128,12 @@ export default function Hoja2024({
     const saved = latest.current.state.hoja as HojaEstado;
     const estado = saved && Object.keys(saved).length > 0 ? saved : legacyEstado(characterId);
     loadTemplate()
-      .then((html) => live && setPage(renderHoja(html, data, estado, ui.current)))
+      .then((html) => live && setPage(conLectura(renderHoja(html, data, estado, ui.current), soloLectura)))
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [data, rules, characterId]);
+  }, [data, rules, characterId, soloLectura]);
 
   // The page inside the iframe asks for what only this page can do.
   useEffect(() => {
@@ -144,7 +151,7 @@ export default function Hoja2024({
         case "vision":
           return onVision();
         case "editar":
-          return onEdit();
+          return soloLectura ? undefined : onEdit();
         case "tirada":
           // Every roll and every notice of the sheet lands in the roll tray, not on the sheet.
           useRolls.getState().push({
@@ -167,7 +174,7 @@ export default function Hoja2024({
           }
           return;
         case "cambio":
-          if (message.edit) {
+          if (message.edit && !soloLectura) {
             const patch = applyHojaEdit(latest.current.state, latest.current.build, message.edit);
             if (Object.keys(patch).length > 0) onPatch(patch);
           }
@@ -176,7 +183,7 @@ export default function Hoja2024({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [onClose, onVision, onEdit, onPatch]);
+  }, [onClose, onVision, onEdit, onPatch, soloLectura]);
 
   if (failed) {
     return <p className="px-8 py-10 font-body text-[15px] text-bone">No pude cargar la hoja. Probá de nuevo.</p>;

@@ -23,7 +23,8 @@ export function tellFaro(
     | { sinSesion: true }
     | { listo: true }
     | { fichas: FichaFaro[]; ids: string[] }
-    | { disponible: { id: string; v: boolean } },
+    | { disponible: { id: string; v: boolean } }
+    | { cerrar: true },
 ): void {
   if (FARO_APP && framed()) window.parent.postMessage({ faro: message }, FARO_APP);
 }
