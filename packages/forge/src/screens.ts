@@ -30,6 +30,7 @@ import { rulesVersionOf } from "./builder-state";
 import { carriedLoadFor } from "./carrying";
 import { allOptions, entryById, hitDieFor } from "./catalog";
 import { savingThrowChecksFor, skillChecksFor } from "./checks";
+import { withMagic } from "./magic";
 import { tintFor, VAULT_GOLD } from "./class-tint";
 import { classEntriesFor } from "./classing";
 import { counselFor } from "./counsel";
@@ -442,7 +443,7 @@ export function recordView(draft: BuilderState) {
 
   const resolved = derivedOf(draft);
   const ready = resolved.status === "ready";
-  const snapshot = ready ? resolved.snapshot : null;
+  const snapshot = ready ? withMagic(resolved.snapshot) : null;
   const numbers = snapshot ? snapshot.derived : null;
   const senses = sensesFor(draft, rulesVersion);
   const size = sizeLabelFor(draft, rulesVersion);

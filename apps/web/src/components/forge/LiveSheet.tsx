@@ -21,6 +21,7 @@ import { characterLevelFor, classesFor, classingLabelFor } from "@/lib/builder";
 import Checks from "@/components/forge/Checks";
 import GearProficienciesPanel from "@/components/forge/GearProficiencies";
 import { savingThrowChecksFor, skillChecksFor } from "@/lib/checks";
+import { withMagic } from "@/lib/magic";
 import { gearProficienciesFor } from "@/lib/gear-proficiencies";
 import { gearGrantsFor } from "@/lib/printed-choices";
 import { grantedSpellsFor } from "@/lib/granted-spells";
@@ -191,8 +192,8 @@ export default function LiveSheet({
   const signed = (value: number) => (value >= 0 ? `+${value}` : `${value}`);
 
   const ready = resolved.status === "ready";
-  const derived = ready ? resolved.snapshot.derived : null;
-  const snapshot = ready ? resolved.snapshot : null;
+  const snapshot = ready ? withMagic(resolved.snapshot) : null;
+  const derived = snapshot?.derived ?? null;
   // Off the race row, so it stands even before the draft is derivable — a
   // player who has picked an elf and nothing else can still read 30.
   const speed = speedFor(state, rulesVersion);
@@ -225,7 +226,12 @@ export default function LiveSheet({
    */
   const sources = abilitySources(state);
   const scores = ABILITY_IDS.reduce(
-    (all, ability) => ({ ...all, [ability]: sources[ability].final }),
+    (all, ability) => ({
+      ...all,
+      [ability]:
+        sources[ability].final +
+        (ready && snapshot ? snapshot.abilities.final[ability] - resolved.snapshot.abilities.final[ability] : 0),
+    }),
     {} as Record<(typeof ABILITY_IDS)[number], number>,
   );
 

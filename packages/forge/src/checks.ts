@@ -16,6 +16,7 @@ import type { CharacterBuild } from "@bertinis-vault/contracts";
 import { skillIdByName } from "@bertinis-vault/contracts";
 
 import type { AbilityId } from "./abilities";
+import { magicEffectsFor } from "./magic";
 
 /**
  * Which ability each skill is rolled with, read off the installed dnd5e
@@ -82,6 +83,8 @@ export function savingThrowChecksFor(build: CharacterBuild): Check[] {
 
   const abilities: AbilityId[] = ["str", "dex", "con", "int", "wis", "cha"];
 
+  const magic = magicEffectsFor(build);
+
   return abilities.map((ability) => {
     const isProficient = proficient.has(ability);
     return {
@@ -89,7 +92,9 @@ export function savingThrowChecksFor(build: CharacterBuild): Check[] {
       ability,
       modifier:
         modifierOf(build.abilities.final[ability]) +
-        (isProficient ? build.derived.proficiencyBonus : 0),
+        (isProficient ? build.derived.proficiencyBonus : 0) +
+        magic.save +
+        (magic.saveBy[ability] ?? 0),
       proficient: isProficient,
       expert: false,
     };

@@ -10,6 +10,7 @@ import backgroundRows from "./data/background.json" with { type: "json" };
 import classRows from "./data/class.json" with { type: "json" };
 import featRows from "./data/feat.json" with { type: "json" };
 import itemRows from "./data/item.json" with { type: "json" };
+import magic from "./data/magic.json" with { type: "json" };
 import optionalFeatureRows from "./data/optionalfeature.json" with { type: "json" };
 import raceRows from "./data/race.json" with { type: "json" };
 import spellRows from "./data/spell.json" with { type: "json" };
@@ -21,6 +22,7 @@ import type {
   ClassRow,
   FeatRow,
   IndexRow,
+  ItemEffect,
   ItemRow,
   OptionalFeatureRow,
   RaceRow,
@@ -30,7 +32,11 @@ import type {
 } from "./index.js";
 
 export const spells = spellRows as SpellRow[];
-export const items = itemRows as ItemRow[];
+// Las armas y armaduras +1/+2/+3 salen de `build-magic-items.mjs`.
+export const items = [...(itemRows as ItemRow[]), ...(magic.variants as ItemRow[])];
+
+/** Qué hace un objeto mágico, por `"Nombre|FUENTE"`. */
+export const itemEffects = magic.effects as unknown as Record<string, ItemEffect>;
 export const feats = featRows as FeatRow[];
 export const races = raceRows as RaceRow[];
 export const backgrounds = backgroundRows as BackgroundRow[];

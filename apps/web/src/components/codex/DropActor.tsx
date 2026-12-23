@@ -20,12 +20,15 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { coverFromPortrait, fitCoverImage } from "@/lib/cover-image";
 import { readFoundryActor, type ActorImport } from "@/lib/foundry-import";
+import { applyFoundryPlay, foundryMatch, type FoundryActor, type FoundryUpdate } from "@/lib/foundry-update";
 import { useVault } from "@/lib/vault-store";
 
 type Outcome =
   | { kind: "idle" }
   | { kind: "reading" }
   | { kind: "failed"; reason: string }
+  | { kind: "ask"; id: string; name: string; actor: FoundryActor; report: ActorImport; picture: File | undefined }
+  | { kind: "updated"; name: string; update: FoundryUpdate }
   | {
       kind: "read";
       id: string;
@@ -37,8 +40,11 @@ type Outcome =
       coverProblem?: string;
     };
 
+const ACTION =
+  "border border-gold bg-[#17120A] px-5 py-2 font-display text-[13px] font-semibold uppercase tracking-[0.1em] text-bone transition-colors hover:bg-[#241C0D] hover:text-gold";
+
 export default function DropActor() {
-  const { admit, setCover } = useVault();
+  const { admit, setCover, updateCharacter, characters } = useVault();
   const input = useRef<HTMLInputElement>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -101,6 +107,27 @@ export default function DropActor() {
       return;
     }
 
+    const actor = raw as FoundryActor;
+    const match = foundryMatch(actor, characters);
+    if (match?.certain) return update(match.id, actor);
+    if (match) {
+      const name = characters.find((entry) => entry.id === match.id)!.state.characterName;
+      setOutcome({ kind: "ask", id: match.id, name, actor, report, picture });
+      return;
+    }
+    await shelve(actor, report, picture);
+  }
+
+  /** The character already on the shelf takes what changed at the table. */
+  function update(id: string, actor: FoundryActor) {
+    const found = characters.find((entry) => entry.id === id);
+    if (!found) return;
+    const result = applyFoundryPlay(found.state, actor);
+    updateCharacter(id, result.state);
+    setOutcome({ kind: "updated", name: result.state.characterName, update: result });
+  }
+
+  async function shelve(actor: FoundryActor, report: ActorImport, picture?: File) {
     // The picture, in the order it can be had: a file dropped with the json,
     // then what the actor itself carries (a data URL, or a URL this page may
     // read). A path inside Foundry's Data folder needs the file, asked for
@@ -116,7 +143,9 @@ export default function DropActor() {
     }
     if (!coverImage) coverImage = (await coverFromPortrait(report.portrait)) ?? "";
 
-    const id = admit({ ...report.state, coverImage });
+    // The bag, the coins and the wounds come along too.
+    const played = applyFoundryPlay(report.state, actor).state;
+    const id = admit({ ...played, coverImage });
     setOutcome({
       kind: "read",
       id,
@@ -156,7 +185,7 @@ export default function DropActor() {
           Traer de Foundry
         </p>
         <p className="mt-2 font-body text-[15px] text-bone">
-          Solta aca el json que exporta Foundry. Si querés su imagen, soltala junto.
+          Solta aca el json de Foundry: «Llevar a la Forja» o exportar desde la ficha. Si querés su imagen, soltala junto.
         </p>
 
         <input
@@ -186,6 +215,48 @@ export default function DropActor() {
           </motion.p>
         )}
 
+        {outcome.kind === "ask" && (
+          <motion.div
+            key="ask"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-4 border border-iron/50 bg-void/40 p-5"
+          >
+            <p className="font-body text-[15px] text-bone">Ya tenés a {outcome.name} en el estante.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button type="button" onClick={() => update(outcome.id, outcome.actor)} className={ACTION}>
+                Actualizarlo
+              </button>
+              <button type="button" onClick={() => void shelve(outcome.actor, outcome.report, outcome.picture)} className={ACTION}>
+                Traer como otro
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {outcome.kind === "updated" && (
+          <motion.div
+            key="updated"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-4 border border-iron/50 bg-void/40 p-5"
+          >
+            <p className="font-display text-[15px] font-bold text-gold">{outcome.name} quedó actualizado</p>
+            <p className="mt-2 font-body text-sm text-bone">{outcome.update.changes.join(" · ")}</p>
+            {outcome.update.pending.length > 0 && (
+              <div className="mt-4 border-t border-iron/40 pt-3">
+                {outcome.update.pending.map((line) => (
+                  <p key={line} className="font-body text-[15px] text-bone">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+
         {outcome.kind === "read" && (
           <motion.div
             key="read"
@@ -205,6 +276,10 @@ export default function DropActor() {
                 </p>
               ))}
             </div>
+
+            <p className="mt-3 font-body text-sm text-bone">
+              Foundry no guarda cómo se repartieron características, mejoras ni opciones de clase: revisalas en la Forja.
+            </p>
 
             {/* The picture: taken on its own when the file carries it, asked for
                 when it only names a path inside Foundry's Data folder. */}

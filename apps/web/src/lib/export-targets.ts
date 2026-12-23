@@ -9,6 +9,7 @@
 import type { CharacterBuild, ImportPayload } from "@bertinis-vault/contracts";
 
 import { abilityLabels } from "./builder";
+import { withMagic } from "./magic";
 
 export type RealmStatus =
   /** Crosses for real, right now. */
@@ -108,7 +109,8 @@ export function printCharacterSheet(build: CharacterBuild) {
  * into a Spanish document, a section silently missing — is visible in the
  * markup and invisible from the outside. `window` never appears here.
  */
-export function characterSheetHtml(build: CharacterBuild): string {
+export function characterSheetHtml(raw: CharacterBuild): string {
+  const build = withMagic(raw);
   const abilityRows = (["str", "dex", "con", "int", "wis", "cha"] as const)
     .map((ability) => {
       const score = build.abilities.final[ability];

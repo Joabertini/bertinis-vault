@@ -112,6 +112,8 @@ export function weaponAttackFor(input: {
   proficiencyBonus: number;
   /** Asked of the proficiency layer, never guessed here. */
   proficient: boolean;
+  /** El bono del arma mágica: al ataque y al daño. */
+  magic?: { attack?: number | undefined; damage?: number | undefined };
 }): WeaponAttack {
   const modifiers = {
     str: abilityModifier(input.scores.str),
@@ -120,15 +122,16 @@ export function weaponAttackFor(input: {
 
   const { ability, chosen } = weaponAbilityFor(input.weapon, modifiers);
   const damageModifier = modifiers[ability];
+  const damageTotal = damageModifier + (input.magic?.damage ?? 0);
 
   return {
     ability,
     finesse: chosen,
     ranged: isRangedWeapon(input.weapon),
-    attackBonus: damageModifier + (input.proficient ? input.proficiencyBonus : 0),
+    attackBonus: damageModifier + (input.proficient ? input.proficiencyBonus : 0) + (input.magic?.attack ?? 0),
     damageModifier,
-    damage: damageLine(input.weapon.damage, damageModifier),
-    versatileDamage: damageLine(input.weapon.versatileDamage, damageModifier),
+    damage: damageLine(input.weapon.damage, damageTotal),
+    versatileDamage: damageLine(input.weapon.versatileDamage, damageTotal),
     proficient: input.proficient,
   };
 }

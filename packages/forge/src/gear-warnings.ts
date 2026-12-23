@@ -88,7 +88,7 @@ export function weaponWarningFor(
  * with proficiency; what the magic name breaks is only the by-name match.
  */
 export function isWeaponProficient(
-  row: Pick<ItemRow, "name" | "weaponCategory">,
+  row: Pick<ItemRow, "name" | "weaponCategory" | "baseName">,
   proficiencies: GearProficiencies | null,
 ): boolean {
   if (!proficiencies) return false;
@@ -96,5 +96,5 @@ export function isWeaponProficient(
   const category = row.weaponCategory === "martial" ? "mar" : row.weaponCategory ? "sim" : null;
   if (category && proficiencies.foundryWeaponIds.includes(category)) return true;
 
-  return proficiencies.foundryWeaponIds.includes(foundryWeaponId(row.name));
+  return proficiencies.foundryWeaponIds.includes(foundryWeaponId(row.baseName ?? row.name));
 }
