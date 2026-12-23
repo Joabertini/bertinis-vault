@@ -41,3 +41,4 @@ scripts/.fuentes-og/
 
 # Hojas llenas que escribe el probe de capturas (solo CI)
 apps/web/public/hoja-2024/_capturas/
+actor-forja.mjs
