@@ -56,7 +56,26 @@ export type SpellRow = IndexRow & {
   classes: string[];
 };
 
+export type ItemEffect = {
+  ac?: number;
+  /** El bono de CA solo vale sin armadura puesta. */
+  unarmoredOnly?: boolean;
+  noShield?: boolean;
+  save?: number;
+  saveBy?: Partial<Record<"str" | "dex" | "con" | "int" | "wis" | "cha", number>>;
+  spellAttack?: number;
+  spellDc?: number;
+  /** Solo para el arma que lo trae. */
+  attack?: number;
+  damage?: number;
+  set?: Record<string, number>;
+  add?: Record<string, number>;
+  cap?: number;
+};
+
 export type ItemRow = IndexRow & {
+  /** En una variante +N, el arma o armadura que encanta. */
+  baseName?: string;
   type: string | null;
   rarity: string | null;
   weight: number | null;

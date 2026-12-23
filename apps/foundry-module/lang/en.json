@@ -1,4 +1,9 @@
 {
+  "bertinis-vault.errors.noCharacters": "You have no characters in this world.",
+  "bertinis-vault.ui.exportAction": "Download",
+  "bertinis-vault.ui.exportHelp": "Downloads a file. Drop it on your shelf in the Forge.",
+  "bertinis-vault.ui.exportTitle": "Take to the Forge",
+  "bertinis-vault.ui.exportButton": "Take to the Forge",
   "bertinis-vault.ui.importButton": "Import from Vault",
   "bertinis-vault.ui.importTitle": "Import a character",
   "bertinis-vault.ui.importAction": "Import",

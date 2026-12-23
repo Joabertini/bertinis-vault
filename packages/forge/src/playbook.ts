@@ -22,6 +22,7 @@ import { collections, forRulesVersion, type OptionalFeatureRow } from "@bertinis
 import type { RulesVersion } from "@bertinis-vault/vetools-ref";
 
 import type { BuilderState } from "./builder";
+import { withMagic } from "./magic";
 import { characterLevelFor } from "./builder";
 import { entryById } from "./catalog";
 import { modifierOf, primaryAbilityOf, signed } from "./counsel";
@@ -358,6 +359,7 @@ function vitalsOf(
   rulesVersion: RulesVersion,
 ): Vital[] {
   if (!snapshot) return [];
+  snapshot = withMagic(snapshot);
 
   const vitals: Vital[] = [];
   const prof = snapshot.derived.proficiencyBonus;

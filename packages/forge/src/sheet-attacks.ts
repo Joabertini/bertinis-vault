@@ -19,6 +19,7 @@ import type { GearProficiencies } from "./gear-proficiencies";
 import { isWeaponProficient } from "./gear-warnings";
 import { itemInfoFor } from "./index-options";
 import { weaponFacts } from "./item-facts";
+import { weaponMagicFor } from "./magic";
 import { foundryWeaponId } from "./weapon-mastery";
 
 /** How the catalogue spells damage types, in the language the sheet speaks. */
@@ -87,13 +88,14 @@ export function attackLinesFor(
       scores: { str: build.abilities.final.str, dex: build.abilities.final.dex },
       proficiencyBonus: build.derived.proficiencyBonus,
       proficient: isWeaponProficient(row, proficiencies),
+      magic: weaponMagicFor(build, entry, rulesVersion),
     });
     // The Archery fighting style: +2 to attack rolls with ranged weapons.
     const archery = hasFightingStyle(build.choices, "archery") && isRangedWeapon(weapon);
     const attack = archery ? { ...rolled, attackBonus: rolled.attackBonus + 2 } : rolled;
 
     const facts = weaponFacts(row);
-    const hasMastery = masteryIds.includes(foundryWeaponId(row.name));
+    const hasMastery = masteryIds.includes(foundryWeaponId(row.baseName ?? row.name));
 
     lines.push({
       ...attack,

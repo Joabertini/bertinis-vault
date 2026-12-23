@@ -18,6 +18,7 @@ import { ABILITY_IDS, abilityLabels, type AbilityId } from "./abilities";
 import { characterLevelFor, classesFor, classingLabelFor } from "./builder";
 import type { BuilderState } from "./builder";
 import { entryById, hitDieFor } from "./catalog";
+import { withMagic } from "./magic";
 import { savingThrowChecksFor, skillChecksFor, type Check } from "./checks";
 import { gearProficienciesFor, type GearProficiencies } from "./gear-proficiencies";
 import { attackLinesFor, type AttackLine } from "./sheet-attacks";
@@ -144,6 +145,7 @@ export function sheetDataFor(
       )
     : null;
 
+  build = withMagic(build);
   const saves = savingThrowChecksFor(build);
   const skills = skillChecksFor(build);
   const saveByAbility = new Map(saves.map((check) => [check.ability, check]));

@@ -1,4 +1,9 @@
 {
+  "bertinis-vault.errors.noCharacters": "No tenés personajes en este mundo.",
+  "bertinis-vault.ui.exportAction": "Bajar",
+  "bertinis-vault.ui.exportHelp": "Baja un archivo. Soltalo en tu estante de la Forja.",
+  "bertinis-vault.ui.exportTitle": "Llevar a la Forja",
+  "bertinis-vault.ui.exportButton": "Llevar a la Forja",
   "bertinis-vault.ui.importButton": "Importar del Vault",
   "bertinis-vault.ui.importTitle": "Importar un personaje",
   "bertinis-vault.ui.importAction": "Importar",

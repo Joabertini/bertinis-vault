@@ -5,6 +5,7 @@
  * and hands each reference to Plutonium.
  */
 
+import { actorFileFor } from "./export.js";
 import { importPayload } from "./import.js";
 import { PlutoniumUnavailableError, isPlutoniumReady } from "./plutonium.js";
 
@@ -71,7 +72,35 @@ Hooks.on("renderActorDirectory", (app, html) => {
   button.addEventListener("click", () => promptForCode());
 
   footer.append(button);
+
+  const take = document.createElement("button");
+  take.type = "button";
+  take.className = `${MODULE_ID}-export`;
+  take.innerHTML = `<i class="fas fa-file-arrow-down"></i> ${t("ui.exportButton")}`;
+  take.addEventListener("click", () => promptForActor());
+  footer.append(take);
 });
+
+/** Which of the player's own characters to take back to the Forge, as a file. */
+export async function promptForActor() {
+  const own = game.actors.filter((actor) => actor.type === "character" && actor.isOwner);
+  if (!own.length) return ui.notifications.warn(t("errors.noCharacters"));
+
+  const options = own
+    .map((actor) => `<option value="${actor.id}">${foundry.utils.escapeHTML(actor.name)}</option>`)
+    .join("");
+  const id = await foundry.applications.api.DialogV2.prompt({
+    window: { title: t("ui.exportTitle") },
+    content: `<div class="${MODULE_ID}-prompt"><p>${t("ui.exportHelp")}</p><select name="actor">${options}</select></div>`,
+    ok: { label: t("ui.exportAction"), callback: (_event, button) => button.form.elements.actor.value },
+    rejectClose: false,
+  });
+
+  const actor = id && game.actors.get(id);
+  if (!actor) return;
+  const file = actorFileFor(actor);
+  foundry.utils.saveDataToFile(file.text, "application/json", file.name);
+}
 
 /** Ask for a code. */
 export async function promptForCode() {
@@ -123,10 +152,10 @@ export async function importByCode(code) {
     return ui.notifications.error(t("errors.payloadVersion", { version: payload?.version }));
   }
 
-  await runImport(payload);
+  await runImport(payload, code);
 }
 
-async function runImport(payload) {
+async function runImport(payload, code) {
   const name = payload.identity.characterName;
   // A progress notification, the v13+ replacement for the deprecated
   // `SceneNavigation.displayProgressBar` (gone in v15).
@@ -143,6 +172,11 @@ async function runImport(payload) {
     });
 
     ui.notifications.remove?.(notification);
+
+    // What the Forge needs to recognise this character on the way back, and to
+    // tell a biography edited here from the one that was imported.
+    await result.actor.setFlag(MODULE_ID, "code", code);
+    await result.actor.setFlag(MODULE_ID, "biography", result.actor.system?.details?.biography?.value ?? "");
 
     // Nothing should have opened. If something did, name it here rather than
     // leaving the player to describe a window they did not ask for.
@@ -210,5 +244,5 @@ async function ensureFolder() {
 // Exposed so a macro can import without going through the dialog.
 Hooks.once("ready", () => {
   const module = game.modules.get(MODULE_ID);
-  if (module) module.api = { importByCode, promptForCode };
+  if (module) module.api = { importByCode, promptForCode, promptForActor };
 });

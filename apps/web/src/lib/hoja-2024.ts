@@ -17,6 +17,7 @@ import { collections, type SpellRow } from "@bertinis-vault/vetools-index";
 import type { RulesVersion } from "@bertinis-vault/vetools-ref";
 
 import type { AbilityId } from "./abilities";
+import { acApplies, activeMagicFor, withMagic } from "./magic";
 import type { BuilderState } from "./builder-state";
 import { entryById, hitDieFor } from "./catalog";
 import { bannerFor } from "./class-banner";
@@ -1315,6 +1316,7 @@ export function hojaDataFor(
   critRule: CritRule = "dobles",
 ): HojaData {
   const sheet = sheetDataFor(state, build, rulesVersion);
+  const magic = activeMagicFor(build);
   const abilities = {} as HojaData["abilities"];
   const skills: HojaData["skills"] = {};
 
@@ -1403,7 +1405,7 @@ export function hojaDataFor(
     const kind = code === "LA" || code === "MA" || code === "HA" || code === "S" ? code : null;
     items.push({
       key: `i${items.length}`,
-      ...(kind ? { armor: { kind, ac: info?.ac ?? (kind === "S" ? 2 : 10) } } : {}),
+      ...(kind ? { armor: { kind, ac: (info?.ac ?? (kind === "S" ? 2 : 10)) + (magic.find((found) => found.entry === entry)?.effect.ac ?? 0) } } : {}),
       equipped: Boolean(kind) || Boolean(entry.attuned),
       attuned: Boolean(entry.attuned),
       attunement: Boolean(info?.attunement),
@@ -1464,7 +1466,10 @@ export function hojaDataFor(
     record ? entriesHtml(record["entries"]) + entriesHtml(record["entriesHigherLevel"]) || fallback : fallback;
   const conMod = abilities.con.modifier;
   for (const item of items) {
-    const record = recordNamed(rules.item, item.name, rulesVersion);
+    // Una variante +N no tiene texto propio: es el de su arma o armadura, más el bono.
+    const plus = /^\+([123]) (.+)$/.exec(item.name);
+    const record =
+      recordNamed(rules.item, item.name, rulesVersion) ?? (plus ? recordNamed(rules.item, plus[2]!, rulesVersion) : null);
     let html = fromRecord(record, "");
     const contents = (record?.["packContents"] as unknown[] | undefined) ?? [];
     if (contents.length) {
@@ -1503,6 +1508,8 @@ export function hojaDataFor(
       }
       html = parts.join("") + html;
     }
+    const variant = plus ? itemInfoFor(slugOf(item.name), rulesVersion) : null;
+    if (variant?.baseName) html = `<p><strong>+${plus![1]}</strong> ${variant.damage ? "al ataque y al daño" : "a la CA"}.</p>${html}`;
     const properties = ((record?.["property"] as unknown[] | undefined) ?? [])
       .map((entry) => (typeof entry === "string" ? entry : (entry as { uid?: string }).uid ?? ""))
       .map((code) => PROPERTY_NAMES[code.split("|")[0] ?? ""] ?? "")
@@ -1614,7 +1621,11 @@ export function hojaDataFor(
   const dexMod = abilities.dex.modifier;
   const wornArmor = items.find((item) => item.armor && item.armor.kind !== "S");
   const wornShield = items.find((item) => item.armor?.kind === "S");
-  const unarmoredAC = wornArmor ? 10 + dexMod : sheet.armorClass - (wornShield ? wornShield.armor!.ac : 0);
+  // Lo que suman los objetos que no son armadura ni escudo sigue puesto al sacarse la armadura.
+  const extraAC = magic
+    .filter((found) => found.entry.category !== "armor" && found.entry.category !== "shield")
+    .reduce((sum, found) => sum + (acApplies(found.effect, { armor: false, shield: Boolean(wornShield) }) ? (found.effect.ac ?? 0) : 0), 0);
+  const unarmoredAC = wornArmor ? 10 + dexMod + extraAC : sheet.armorClass - (wornShield ? wornShield.armor!.ac : 0);
 
   const characteristic = (spanish: string) => sheet.appearance.find((entry) => entry.label === spanish)?.value ?? "";
   const level = sheet.level;
@@ -1741,7 +1752,9 @@ export function applyHojaEdit(state: BuilderState, build: CharacterBuild, edit: 
     case "campo":
       return EDITABLE_FIELDS.has(edit.campo) ? ({ [edit.campo]: edit.valor } as Partial<BuilderState>) : {};
     case "caracteristica": {
-      const final = build.abilities.final[edit.habilidad];
+      // Con un objeto puesto la hoja muestra más: se descuenta, salvo que el objeto fije el valor.
+      const fixed = activeMagicFor(build).some((magic) => magic.effect.set?.[edit.habilidad]);
+      const final = (fixed ? build : withMagic(build)).abilities.final[edit.habilidad];
       const value = Math.max(1, Math.min(30, Math.round(edit.valor)));
       return { [edit.habilidad]: state[edit.habilidad] + (value - final) } as Partial<BuilderState>;
     }
